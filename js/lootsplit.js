@@ -5,7 +5,9 @@
 // Lootwert (gehaltene Beute, geschätzt), Geldbeutel (eingesammeltes Silber),
 // Regear (verlorene Ausrüstung). Die Gildenkasse bekommt ihren Anteil in %
 // vom ganzen Topf, danach wird das Regear erstattet, der Rest wird gleich
-// geteilt (Nutzer-Entscheidung 22.11.2026, v3.20.1).
+// geteilt (Nutzer-Entscheidung 22.11.2026, v3.20.1). Ein Mitglied kann mehrere
+// Regears tragen (Liste regears, Plus-Knopf je Mitglied); gerechnet wird mit
+// der Summe.
 //
 // Reine Rechenfunktionen oben (ohne DOM, getestet in selbsttest()), die
 // Verdrahtung mit der Seite darunter. Keine Abrufe, kein gemeinsamer Zustand
@@ -17,6 +19,7 @@
   const SPEICHER = "albion_kostenrechner_lootsplit_v1";
   const MAX_WERT = 999999999999; // je Feld; darüber wird die Eingabe abgelehnt
   const MAX_ZEILEN = 100;
+  const MAX_REGEARS = 20; // Regear-Einträge je Mitglied
   const MAX_NAME = 40;
   const VORGABE_ZEILEN = 5;
   const GILDE = "gilde";
@@ -83,13 +86,35 @@
     return isFinite(x) && x > 0 ? Math.min(x, MAX_WERT) : 0;
   }
 
+  /**
+   * Regear eines Mitglieds in ganzen Silber: die Summe der Liste regears,
+   * sonst die Zahl regear (alte Stände, direkte Aufrufe von rechnen()).
+   * Gedeckelt bei MAX_WERT, wie ein einzelnes Feld.
+   */
+  function regearGesamt(m) {
+    if (!m || typeof m !== "object") return 0;
+    if (!Array.isArray(m.regears)) return wert(m.regear);
+    return Math.min(MAX_WERT, m.regears.reduce((s, x) => s + wert(x), 0));
+  }
+
+  /**
+   * Regear-Liste säubern: ganze Silber, mindestens ein Eintrag, höchstens
+   * MAX_REGEARS. Leere Zusatzeinträge fallen weg (der erste bleibt immer).
+   * Ohne Liste wird aus der alten Zahl regear ein einziger Eintrag.
+   */
+  function regearListe(m) {
+    if (!m || !Array.isArray(m.regears)) return [wert(m && m.regear)];
+    const liste = m.regears.map(wert).filter((x, i) => i === 0 || x > 0).slice(0, MAX_REGEARS);
+    return liste.length ? liste : [0];
+  }
+
   function leeresMitglied() {
-    return { name: "", loot: 0, beutel: 0, regear: 0 };
+    return { name: "", loot: 0, beutel: 0, regears: [0] };
   }
 
   /** Eine Zeile zählt als Mitglied, sobald sie einen Namen oder einen Wert trägt. */
   function zaehlt(m) {
-    return !!(m && (String(m.name || "").trim() || wert(m.loot) || wert(m.beutel) || wert(m.regear)));
+    return !!(m && (String(m.name || "").trim() || wert(m.loot) || wert(m.beutel) || regearGesamt(m)));
   }
 
   /** Abrunden von a × b / c in ganzen Zahlen, ohne Gleitkommafehler bei großen Werten. */
@@ -99,7 +124,8 @@
 
   /**
    * Die Rechnung. mitglieder: [{name, loot, beutel, regear}], prozent: Anteil
-   * der Gildenkasse am ganzen Topf. Jede übergebene Zeile zählt als
+   * der Gildenkasse am ganzen Topf. Statt regear (Zahl) geht auch regears
+   * (Liste); dann zählt die Summe. Jede übergebene Zeile zählt als
    * Mitglied (leere Zeilen filtert die Oberfläche vorher über zaehlt()).
    *
    *   Topf = Loot + Geldbeutel
@@ -122,7 +148,7 @@
     const zehntel = Math.min(1000, Math.max(0, Math.round((Number(prozent) || 0) * 10)));
     const zeilen = liste.map((m, i) => {
       const mm = m && typeof m === "object" ? m : {};
-      const loot = wert(mm.loot), beutel = wert(mm.beutel), regear = wert(mm.regear);
+      const loot = wert(mm.loot), beutel = wert(mm.beutel), regear = regearGesamt(mm);
       return { name: String(mm.name == null ? "" : mm.name).trim() || "Mitglied " + (i + 1), loot: loot, beutel: beutel, regear: regear, haelt: loot + beutel, anspruch: 0, saldo: 0 };
     });
     const summe = (feld) => zeilen.reduce((s, z) => s + z[feld], 0);
@@ -221,7 +247,10 @@
     return zeilen.join("\n");
   }
 
-  /** Speicherstand säubern. Ohne brauchbaren Stand: fünf leere Zeilen, Gildenkasse 0 %. */
+  /**
+   * Speicherstand säubern. Ohne brauchbaren Stand: fünf leere Zeilen,
+   * Gildenkasse 0 %. Alte Stände mit regear als Zahl werden zu regears: [zahl].
+   */
   function bereinigen(roh) {
     const r = roh && typeof roh === "object" ? roh : null;
     if (!r || !Array.isArray(r.mitglieder)) {
@@ -234,14 +263,14 @@
         name: (typeof m.name === "string" ? m.name : "").trim().slice(0, MAX_NAME),
         loot: wert(m.loot),
         beutel: wert(m.beutel),
-        regear: wert(m.regear),
+        regears: regearListe(m),
       })),
     };
   }
 
-  /** "Neuer Split": Werte leeren, Namen und Gildenkasse behalten. */
+  /** "Neuer Split": Werte leeren (je Mitglied ein einziges leeres Regear), Namen und Gildenkasse behalten. */
   function neuerSplit(zustand) {
-    return { prozent: zustand.prozent, mitglieder: zustand.mitglieder.map((m) => ({ name: m.name, loot: 0, beutel: 0, regear: 0 })) };
+    return { prozent: zustand.prozent, mitglieder: zustand.mitglieder.map((m) => ({ name: m.name, loot: 0, beutel: 0, regears: [0] })) };
   }
 
   // ------------------------------------------------------------ Oberfläche
@@ -277,24 +306,59 @@
       { feld: "regear", label: "Regear" },
     ];
 
+    function feldBauen(feld, inhalt) {
+      const inp = neu("input", feld === "name" ? "ls-name" : "ls-zahl");
+      inp.type = "text";
+      inp.dataset.feld = feld;
+      inp.autocomplete = "off";
+      inp.spellcheck = false;
+      if (feld === "name") {
+        inp.maxLength = MAX_NAME;
+        inp.value = inhalt;
+      } else {
+        inp.inputMode = "text";
+        inp.placeholder = "0";
+        inp.value = feldText(inhalt);
+      }
+      return inp;
+    }
+
+    const regearFelder = (tr) => Array.from(tr.querySelectorAll('input[data-feld="regear"]'));
+
+    /** Regear-Zelle: die Felder untereinander, rechts neben dem letzten der Plus-Knopf, darunter ab zwei Feldern die Summe. */
+    function regearZelleFuellen(td, m) {
+      td.textContent = "";
+      const zeile = neu("div", "ls-regear-zeile");
+      const felder = neu("div", "ls-regear-felder");
+      m.regears.forEach((w) => felder.appendChild(feldBauen("regear", w)));
+      const mehr = neu("button", "ls-mehr", "+");
+      mehr.type = "button";
+      zeile.appendChild(felder);
+      zeile.appendChild(mehr);
+      td.appendChild(zeile);
+      const summe = neu("div", "ls-regear-summe");
+      summe.title = "Summe aller Regears dieses Mitglieds. Mit ihr wird gerechnet.";
+      td.appendChild(summe);
+    }
+
+    /** Summe und Plus-Knopf der Regear-Zelle an den Stand des Mitglieds anpassen. */
+    function regearStand(tr, m) {
+      const summe = tr.querySelector(".ls-regear-summe");
+      summe.hidden = m.regears.length < 2;
+      summe.textContent = m.regears.length < 2 ? "" : "Summe " + zahlText(regearGesamt(m));
+      const mehr = tr.querySelector(".ls-mehr");
+      mehr.disabled = m.regears.length >= MAX_REGEARS;
+      mehr.title = mehr.disabled
+        ? "Höchstens " + MAX_REGEARS + " Regears je Mitglied."
+        : "Weiteres Regear für dieses Mitglied. Ein leeres Zusatzfeld verschwindet beim Verlassen wieder.";
+    }
+
     function zeileBauen(m) {
       const tr = neu("tr");
       FELDER.forEach((f) => {
-        const td = neu("td", f.feld === "name" ? "l" : "");
-        const inp = neu("input", f.feld === "name" ? "ls-name" : "ls-zahl");
-        inp.type = "text";
-        inp.dataset.feld = f.feld;
-        inp.autocomplete = "off";
-        inp.spellcheck = false;
-        if (f.feld === "name") {
-          inp.maxLength = MAX_NAME;
-          inp.value = m.name;
-        } else {
-          inp.inputMode = "text";
-          inp.placeholder = "0";
-          inp.value = feldText(m[f.feld]);
-        }
-        td.appendChild(inp);
+        const td = neu("td", f.feld === "name" ? "l" : f.feld === "regear" ? "ls-regear" : "");
+        if (f.feld === "regear") regearZelleFuellen(td, m);
+        else td.appendChild(feldBauen(f.feld, m[f.feld]));
         tr.appendChild(td);
       });
       ["anspruch", "haelt", "saldo"].forEach((k) => tr.appendChild(neu("td", "num ls-" + k)));
@@ -303,6 +367,7 @@
       weg.type = "button";
       td.appendChild(weg);
       tr.appendChild(td);
+      regearStand(tr, m);
       return tr;
     }
 
@@ -310,12 +375,17 @@
     function nummern() {
       Array.from(tbody.rows).forEach((tr, i) => {
         const nr = "Mitglied " + (i + 1);
+        const wer = zustand.mitglieder[i].name || nr;
+        const regears = regearFelder(tr);
         tr.querySelectorAll("input").forEach((inp) => {
           const f = FELDER.find((x) => x.feld === inp.dataset.feld);
           if (inp.dataset.feld === "name") inp.placeholder = nr;
-          inp.setAttribute("aria-label", f.label + ", " + (zustand.mitglieder[i].name || nr));
+          // Bei mehreren Regears nummeriert: "Regear 2, Anna".
+          const k = regears.length > 1 ? regears.indexOf(inp) : -1;
+          inp.setAttribute("aria-label", f.label + (k >= 0 ? " " + (k + 1) : "") + ", " + wer);
         });
-        tr.querySelector(".ls-weg").setAttribute("aria-label", (zustand.mitglieder[i].name || nr) + " entfernen");
+        tr.querySelector(".ls-mehr").setAttribute("aria-label", "Weiteres Regear für " + wer);
+        tr.querySelector(".ls-weg").setAttribute("aria-label", wer + " entfernen");
       });
     }
 
@@ -334,7 +404,7 @@
       zustand.mitglieder.forEach((m, i) => {
         if (!zaehlt(m)) return;
         dabei.push(i);
-        eingabe.push({ name: m.name || "Mitglied " + (i + 1), loot: m.loot, beutel: m.beutel, regear: m.regear });
+        eingabe.push({ name: m.name || "Mitglied " + (i + 1), loot: m.loot, beutel: m.beutel, regear: regearGesamt(m) });
       });
       const e = rechnen(eingabe, zustand.prozent);
       const liste = ueberweisungen(e);
@@ -436,11 +506,56 @@
         const w = zahlLesen(inp.value);
         falsch(inp, w == null);
         if (w == null) return; // ungültig: der letzte gültige Wert rechnet weiter
-        m[inp.dataset.feld] = w;
+        if (inp.dataset.feld === "regear") {
+          const k = regearFelder(tr).indexOf(inp);
+          if (k < 0 || k >= m.regears.length) return;
+          m.regears[k] = w;
+          regearStand(tr, m);
+        } else m[inp.dataset.feld] = w;
       }
       speichern();
       zeigen();
     });
+
+    // Leere Zusatzfelder (nicht das erste, nicht das fokussierte) wieder entfernen.
+    // Nie mitten in einem Mausklick: sonst rutscht die Tabelle unter dem Zeiger
+    // weg, und der Klick (z.B. auf "+" oder "×" weiter unten) geht verloren.
+    let zeigerUnten = false;
+    let aufraeumenOffen = false;
+    function aufraeumen() {
+      aufraeumenOffen = false;
+      let geaendert = false;
+      Array.from(tbody.rows).forEach((tr, i) => {
+        const m = zustand.mitglieder[i];
+        const felder = regearFelder(tr);
+        if (!m || felder.length !== m.regears.length) return;
+        let weg = false;
+        for (let k = felder.length - 1; k >= 1; k--) {
+          if (m.regears[k] > 0 || felder[k] === document.activeElement) continue;
+          m.regears.splice(k, 1);
+          felder[k].remove();
+          weg = true;
+        }
+        if (weg) regearStand(tr, m);
+        geaendert = geaendert || weg;
+      });
+      if (!geaendert) return;
+      nummern();
+      speichern();
+    }
+    function aufraeumenPlanen() {
+      if (aufraeumenOffen) return;
+      aufraeumenOffen = true;
+      if (!zeigerUnten) setTimeout(aufraeumen, 0);
+    }
+    const zeigerHoch = () => {
+      zeigerUnten = false;
+      if (aufraeumenOffen) setTimeout(aufraeumen, 0); // nach dem click-Ereignis
+    };
+    document.addEventListener("pointerdown", () => { zeigerUnten = true; }, true);
+    document.addEventListener("pointerup", zeigerHoch, true);
+    document.addEventListener("pointercancel", zeigerHoch, true);
+    window.addEventListener("blur", zeigerHoch);
 
     // Beim Verlassen: Anzeige mit Tausenderpunkt, Ungültiges fällt auf den letzten gültigen Wert zurück.
     tbody.addEventListener("focusout", (ev) => {
@@ -450,7 +565,13 @@
       const m = zustand.mitglieder[tr.sectionRowIndex];
       if (!m) return;
       if (inp.dataset.feld === "name") inp.value = m.name;
-      else {
+      else if (inp.dataset.feld === "regear") {
+        const k = regearFelder(tr).indexOf(inp);
+        if (k < 0 || k >= m.regears.length) return;
+        inp.value = feldText(m.regears[k]);
+        falsch(inp, false);
+        if (k > 0 && m.regears[k] === 0) aufraeumenPlanen();
+      } else {
         inp.value = feldText(m[inp.dataset.feld]);
         falsch(inp, false);
       }
@@ -459,9 +580,33 @@
     tbody.addEventListener("keydown", (ev) => {
       if (ev.key !== "Enter" || !ev.target.dataset || ev.target.dataset.feld !== "regear") return;
       const tr = ev.target.closest("tr");
-      if (tr !== tbody.lastElementChild) return;
+      const felder = regearFelder(tr);
+      if (tr !== tbody.lastElementChild || ev.target !== felder[felder.length - 1]) return;
       ev.preventDefault();
       zeileHinzu(true);
+    });
+
+    // Plus-Knopf: weiteres Regear-Feld für dieses Mitglied anlegen und fokussieren.
+    tbody.addEventListener("click", (ev) => {
+      const mehr = ev.target.closest && ev.target.closest(".ls-mehr");
+      if (!mehr) return;
+      const tr = mehr.closest("tr");
+      const m = zustand.mitglieder[tr.sectionRowIndex];
+      const felder = regearFelder(tr);
+      if (!m || felder.length !== m.regears.length) return;
+      // Ist das letzte Zusatzfeld noch leer, dorthin statt ein zweites leeres anzulegen.
+      if (felder.length > 1 && m.regears[felder.length - 1] === 0) {
+        felder[felder.length - 1].focus();
+        return;
+      }
+      if (m.regears.length >= MAX_REGEARS) return;
+      m.regears.push(0);
+      const inp = feldBauen("regear", 0);
+      tr.querySelector(".ls-regear-felder").appendChild(inp);
+      regearStand(tr, m);
+      nummern();
+      speichern();
+      inp.focus();
     });
 
     tbody.addEventListener("click", (ev) => {
@@ -494,14 +639,19 @@
     el("lsPlus").addEventListener("click", () => zeileHinzu(true));
 
     el("lsNeu").addEventListener("click", () => {
-      const hatWerte = zustand.mitglieder.some((m) => m.loot || m.beutel || m.regear);
+      const hatWerte = zustand.mitglieder.some((m) => m.loot || m.beutel || regearGesamt(m));
       if (hatWerte && !window.confirm("Lootwert, Geldbeutel und Regear aller Mitglieder leeren? Namen und Gildenkasse bleiben.")) return;
       zustand = neuerSplit(zustand);
       speichern();
-      tbody.querySelectorAll("input.ls-zahl").forEach((inp) => {
-        inp.value = "";
-        falsch(inp, false);
+      Array.from(tbody.rows).forEach((tr, i) => {
+        regearZelleFuellen(tr.querySelector("td.ls-regear"), zustand.mitglieder[i]);
+        regearStand(tr, zustand.mitglieder[i]);
+        tr.querySelectorAll("input.ls-zahl").forEach((inp) => {
+          inp.value = "";
+          falsch(inp, false);
+        });
       });
+      nummern();
       zeigen();
     });
 
@@ -651,15 +801,36 @@
 
     // Speichern: Bereiniger, leere Zeilen, Neuer Split.
     const v = bereinigen(null);
-    t("bereinigen: ohne Speicherstand fünf leere Zeilen, Gildenkasse 0 %", v.prozent === 0 && v.mitglieder.length === 5 && v.mitglieder.every((m) => m.name === "" && m.loot === 0 && m.beutel === 0 && m.regear === 0) && v.mitglieder[0] !== v.mitglieder[1], JSON.stringify(v));
+    t("bereinigen: ohne Speicherstand fünf leere Zeilen, Gildenkasse 0 %", v.prozent === 0 && v.mitglieder.length === 5 && v.mitglieder.every((m) => m.name === "" && m.loot === 0 && m.beutel === 0 && gleich(m.regears, [0]) && !("regear" in m)) && v.mitglieder[0] !== v.mitglieder[1], JSON.stringify(v));
     const s = bereinigen({ prozent: "250", mitglieder: [{ name: "  Anna  ", loot: "1500", beutel: -3, regear: 2.9 }, null, "quatsch", { name: 7, loot: 1e15 }, { name: "x".repeat(90) }] });
     t("bereinigen: Prozent gedeckelt, Namen gekürzt, Werte ganzzahlig und nicht negativ, Kaputtes raus",
-      s.prozent === 100 && s.mitglieder.length === 3 && gleich(s.mitglieder[0], { name: "Anna", loot: 1500, beutel: 0, regear: 2 }) && s.mitglieder[1].name === "" && s.mitglieder[1].loot === MAX_WERT && s.mitglieder[2].name.length === 40, JSON.stringify(s));
+      s.prozent === 100 && s.mitglieder.length === 3 && gleich(s.mitglieder[0], { name: "Anna", loot: 1500, beutel: 0, regears: [2] }) && s.mitglieder[1].name === "" && s.mitglieder[1].loot === MAX_WERT && s.mitglieder[2].name.length === 40, JSON.stringify(s));
     t("bereinigen: kaputter Stand (Text, Liste fehlt) ergibt die Vorgabe; leere Liste bleibt leer", bereinigen("x").mitglieder.length === 5 && bereinigen({ prozent: 5 }).mitglieder.length === 5 && bereinigen({ prozent: 5, mitglieder: [] }).mitglieder.length === 0 && bereinigen({ prozent: 5, mitglieder: [] }).prozent === 5, "");
     t("bereinigen: höchstens 100 Zeilen", bereinigen({ mitglieder: Array.from({ length: 150 }, () => ({ name: "a" })) }).mitglieder.length === 100, "");
     t("zaehlt: leere Zeile zählt nicht, Name oder ein Wert schon", !zaehlt(leeresMitglied()) && !zaehlt({ name: "  ", loot: 0 }) && !zaehlt(null) && zaehlt({ name: "A" }) && zaehlt({ name: "", regear: 1 }) && zaehlt({ beutel: 5 }), "");
-    const ns = neuerSplit({ prozent: 12.5, mitglieder: [M("Anna", 1, 2, 3), M("", 4, 0, 0)] });
-    t("neuerSplit: Werte leer, Namen und Gildenkasse bleiben", ns.prozent === 12.5 && gleich(ns.mitglieder, [M("Anna", 0, 0, 0), M("", 0, 0, 0)]), JSON.stringify(ns));
+    const ns = neuerSplit({ prozent: 12.5, mitglieder: [{ name: "Anna", loot: 1, beutel: 2, regears: [3, 4, 5] }, { name: "", loot: 4, beutel: 0, regears: [0] }] });
+    t("neuerSplit: Werte leer, je Mitglied ein einziges leeres Regear, Namen und Gildenkasse bleiben", ns.prozent === 12.5 && gleich(ns.mitglieder, [{ name: "Anna", loot: 0, beutel: 0, regears: [0] }, { name: "", loot: 0, beutel: 0, regears: [0] }]), JSON.stringify(ns));
+
+    // (j) Mehrere Regears je Mitglied: gerechnet wird mit der Summe.
+    const R = (name, loot, beutel, regears) => ({ name: name, loot: loot, beutel: beutel, regears: regears });
+    const j1 = rechnen([M("Anna", 2000000, 0, 0), R("Ben", 0, 0, [250000, 300000])], 10);
+    t("(j) Regears 250.000 + 300.000 = 550.000: Topf 2.000.000, Gildenkasse 200.000, Rest 1.250.000, Anteil 625.000, Anspruch 625.000 / 1.175.000, Anna zahlt 1.375.000, Ben bekommt 1.175.000",
+      j1.regearSumme === 550000 && j1.zeilen[1].regear === 550000 && j1.gildenkasse === 200000 && j1.rest === 1250000 && j1.anteil === 625000 && gleich(j1.zeilen.map((z) => z.anspruch), [625000, 1175000]) && gleich(j1.zeilen.map((z) => z.saldo), [1375000, -1175000]) && j1.kontrolle === 0, kurz(j1));
+    const j2 = rechnen([M("Anna", 2000000, 0, 0), M("Ben", 0, 0, 550000)], 10);
+    t("(j) Regears 250.000 und 300.000 rechnen identisch zu einem Regear 550.000 (Ergebnis, Überweisungen, Kopiertext)", gleich(j1, j2) && gleich(ueberweisungen(j1), ueberweisungen(j2)) && ergebnisText(j1) === ergebnisText(j2), kurz(j2));
+    const j3 = rechnen([R("A", 0, 0, ["7", -3, 2.9, null, "quatsch", 1]), { name: "B", loot: 100, regear: 5, regears: [1, 2] }, R("C", 0, 0, [MAX_WERT, MAX_WERT])], 0);
+    t("(j) kaputte Einträge zählen 0 (7 + 2 + 1 = 10), die Liste hat Vorrang vor der Zahl (1 + 2 = 3), die Summe je Mitglied ist bei 999.999.999.999 gedeckelt",
+      gleich(j3.zeilen.map((z) => z.regear), [10, 3, MAX_WERT]) && j3.kontrolle === 0, kurz(j3));
+    const alt = bereinigen({ v: 1, prozent: 10, mitglieder: [{ name: "Anna", loot: 900000, beutel: 100000, regear: 0 }, { name: "Ben", loot: 0, beutel: 250000, regear: 300000 }] });
+    t("bereinigen: alter Stand mit regear als Zahl wird zu regears: [zahl], ohne Datenverlust",
+      gleich(alt, { prozent: 10, mitglieder: [{ name: "Anna", loot: 900000, beutel: 100000, regears: [0] }, { name: "Ben", loot: 0, beutel: 250000, regears: [300000] }] }), JSON.stringify(alt));
+    t("bereinigen: neuer Stand übersteht Speichern und Laden unverändert", gleich(bereinigen(JSON.parse(JSON.stringify({ v: 1, prozent: 5, mitglieder: [R("Anna", 1, 2, [250000, 300000]), R("", 0, 0, [0])] }))), { prozent: 5, mitglieder: [R("Anna", 1, 2, [250000, 300000]), R("", 0, 0, [0])] }), "");
+    const kaputt = bereinigen({ mitglieder: [R("A", 0, 0, [0, "250000", -5, null, 2.9, "x", 0, 1e15]), R("B", 0, 0, []), R("C", 0, 0, "quatsch"), { name: "D", regears: { 0: 5 }, regear: 7 }, R("E", 0, 0, [0, 0, 0])] });
+    t("bereinigen: kaputte Regear-Listen gesäubert (ganze Silber, leere Zusatzeinträge raus, erster Eintrag bleibt, leere Liste wird [0], keine Liste fällt auf die Zahl zurück)",
+      gleich(kaputt.mitglieder.map((m) => m.regears), [[0, 250000, 2, MAX_WERT], [0], [0], [7], [0]]), JSON.stringify(kaputt));
+    const viele = bereinigen({ mitglieder: [R("A", 0, 0, Array.from({ length: 30 }, (x, i) => i + 1))] }).mitglieder[0].regears;
+    t("bereinigen: höchstens 20 Regear-Einträge je Mitglied (von 30 bleiben die ersten 20)", viele.length === 20 && viele[0] === 1 && viele[19] === 20, JSON.stringify(viele));
+    t("zaehlt: Regear nur im zweiten Eintrag zählt, lauter leere Einträge zählen nicht", zaehlt(R("", 0, 0, [0, 5])) && !zaehlt(R("", 0, 0, [0, 0])) && !zaehlt(R(" ", 0, 0, [])) && zaehlt({ regears: [0, "3"] }), "");
     t("saldoText", saldoText(730000) === "zahlt 730.000" && saldoText(-320000) === "bekommt 320.000" && saldoText(0) === "ausgeglichen", "");
     return out;
   }

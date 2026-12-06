@@ -1,6 +1,6 @@
 # Kontext: Albion Kostenrechner
 
-Stand: 2026-11-23 · Version: v3.26.0 · Gebührengruppe Mühle (Mehl, Butter), Alkohol zum Alchemistenlabor
+Stand: 2026-12-06 · Version: v3.27.0 · Lootsplit: mehrere Regears je Mitglied
 
 > Diese Datei ist die **einzige Quelle für eine frische Session**: aktueller Stand,
 > Fachlogik der App, Dateistruktur, Arbeitsweise, offenes Backlog. Zu Beginn jeder
@@ -49,7 +49,8 @@ Reihenfolge wie in der Reiterleiste:
    interaktive Karte (Leaflet) mit festen Punkten aus dem Client-Dump,
    Lauf-Tracker und eigenen Markern.
 8. **Lootsplit** (`js/lootsplit.js`, seit v3.20.0): Beute einer Gruppe
-   aufteilen. Je Mitglied Lootwert, Geldbeutel und Regear; die Gildenkasse
+   aufteilen. Je Mitglied Lootwert, Geldbeutel und Regear (seit v3.27.0
+   mehrere Regear-Einträge je Mitglied); die Gildenkasse
    bekommt einen Prozentsatz vom ganzen Topf, dann wird das Regear erstattet
    und der Rest gleich geteilt; Ergebnis sind Anspruch, Saldo und die Überweisungen. Keine
    Abrufe, kein Bezug zu den anderen Bereichen.
@@ -136,6 +137,22 @@ T5.0 in Lymhurst, Absatzgrenze 31.499 Stück, Einkaufsgrenze 14.437 Stück
 (25 % von 109.647 Himmelsblume, Bedarf 1,9 je Stück). **Die Grenze halbiert
 hier nur, sie macht die Zahl nicht realistisch:** bei so liquiden Rohstoffen
 entscheidet weiter der angenommene Marktanteil.
+
+**v3.27.0 (06.12.2026), Lootsplit: mehrere Regears je Mitglied.** Wunsch des
+Nutzers: bei mehrfachem Regear weitere Einträge anlegen statt selbst addieren.
+Bedienung von ihm gewählt: Knopf „+“ in der Regear-Zelle legt ein weiteres
+Feld für dieses Mitglied an (höchstens 20), ab zwei Feldern steht darunter
+die Summe. Ein leeres Zusatzfeld verschwindet beim Verlassen, einen eigenen
+Entfernen-Knopf gibt es nicht. Datenmodell: je Mitglied `regears` (Liste,
+mindestens ein Eintrag) statt `regear`; gerechnet wird mit der Summe, die
+Formeln in `rechnen()` sind unverändert. Der Speicherschlüssel bleibt, alte
+Stände mit `regear` als Zahl werden in `bereinigen()` zu `regears: [zahl]`.
+Der Kopiertext nennt weiter nur die Summe. Umsetzer-Subagent, Prüfung durch
+die Hauptsitzung: `tests/test.html` 1023/1023 grün (51 Lootsplit-Tests), im
+Browser nachgerechnet (alter Stand plus Zusatzfeld: Topf 1.300.000,
+Gildenkasse 130.000, Regear 1.050.000, Anteil 40.000). Offen, Geschmack: in
+einer Zeile mit mehreren Regears stehen Name, Lootwert und Geldbeutel
+vertikal mittig, nicht oben neben dem ersten Regear. Touch nicht geprüft.
 
 **v3.26.0 (23.11.2026), Mühle als Gebührengruppe.** Frage des Nutzers, wo
 Butter gemacht wird. Offizielles Wiki, im In-App-Browser gelesen: die Seite
@@ -352,7 +369,7 @@ meldet; die anderen Reiter ziehen nach.
 | `albion_kostenrechner_karte_v1` | Ebenen, Lauf, eigene Marker | `js/karte.js` |
 | `albion_kostenrechner_einkaufsliste_v1` | Puffer % der Einkaufslisten (Ereignis `albion:einkaufsliste`) | `js/craften.js` |
 | `albion_kostenrechner_gemeinsam_v1` | Merker, welcher gemeinsame Stand schon eingemischt ist | `js/gemeinsam.js` |
-| `albion_kostenrechner_lootsplit_v1` | Mitglieder mit Werten, Gildenkasse % | `js/lootsplit.js` |
+| `albion_kostenrechner_lootsplit_v1` | Mitglieder mit Werten (`regears` als Liste seit v3.27.0, altes `regear` wird übernommen), Gildenkasse % | `js/lootsplit.js` |
 
 ## Dateistruktur
 

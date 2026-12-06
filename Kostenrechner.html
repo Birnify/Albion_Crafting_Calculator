@@ -765,12 +765,12 @@ dialog.ka-dialog::backdrop{background:rgba(0,0,0,.6)}
 #tab-lootsplit input.ls-falsch{border-color:var(--red);box-shadow:0 0 0 3px oklch(0.62 0.19 25 / .18)}
 .ls-knoepfe{display:flex;flex-wrap:wrap;gap:8px}
 #tab-lootsplit :is(#lsNeu,#lsPlus,#lsKopieren){min-height:36px;border-radius:var(--r);white-space:nowrap}
-#tab-lootsplit :is(.mini,button.ls-weg,#lsKopieren):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#tab-lootsplit :is(.mini,button.ls-weg,button.ls-mehr,#lsKopieren):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .ls-warnung{padding:8px 12px;border:1px solid var(--warn);border-radius:var(--r-tag);background:var(--warn-bg);color:var(--warn);font-size:13px;font-weight:800}
 .ls-warnung[hidden],.ls-keine[hidden]{display:none}
 /* position:relative: sonst weitet das absolut gesetzte .sr-only im Tabellenkopf die Seite statt des Rahmens. */
 .ls-tabrahmen{position:relative;overflow-x:auto;-webkit-overflow-scrolling:touch}
-table.ls-tabelle{min-width:860px;font-size:14px}
+table.ls-tabelle{min-width:900px;font-size:14px}
 .ls-tabelle :is(th,td){padding:6px 8px}
 .ls-tabelle th.ls-trenn,.ls-tabelle td.ls-anspruch,.ls-tabelle tfoot td.ls-trenn{border-left:1px solid var(--line-strong);padding-left:14px}
 .ls-tabelle tbody tr:hover{background:transparent}
@@ -783,8 +783,18 @@ table.ls-tabelle{min-width:860px;font-size:14px}
 .ls-tabelle tr.ls-leer td{cursor:help}
 .ls-tabelle tfoot td{border-bottom:0;border-top:1px solid var(--line-strong);color:var(--dim);font-weight:700}
 .ls-tabelle td.ls-weg-zelle{width:40px;padding-left:0}
-button.ls-weg{width:28px;height:28px;padding:0;border:1px solid var(--line);border-radius:var(--r);background:var(--bg-2);color:var(--dim);font:700 16px/26px "Manrope",sans-serif}
+button:is(.ls-weg,.ls-mehr){width:28px;height:28px;padding:0;border:1px solid var(--line);border-radius:var(--r);background:var(--bg-2);color:var(--dim);font:700 16px/26px "Manrope",sans-serif}
 button.ls-weg:hover{border-color:var(--red);color:var(--red);filter:none}
+/* Mehrere Regears je Mitglied: Felder untereinander, "+" rechts neben dem
+   letzten Feld, darunter ab zwei Feldern die Summe. Kopf und Fußzeile der
+   Spalte rücken um die Knopfbreite ein, damit die Zahlen bündig stehen. */
+.ls-regear-zeile{display:flex;justify-content:flex-end;align-items:flex-end;gap:6px}
+.ls-regear-felder{display:flex;flex-direction:column;gap:4px}
+button.ls-mehr{flex:none;margin-bottom:5px}
+button.ls-mehr:hover:not(:disabled){border-color:var(--gold);color:var(--gold);filter:none}
+button.ls-mehr:disabled{opacity:.4;cursor:not-allowed}
+.ls-regear-summe{margin-top:4px;padding-right:34px;text-align:right;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;cursor:help}
+.ls-tabelle :is(thead th,tfoot td):nth-child(4){padding-right:42px}
 .ls-unten{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-top:16px;align-items:start}
 .ls-rechnung{display:flex;flex-direction:column}
 .ls-rz{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--dim)}
@@ -1730,26 +1740,26 @@ ol.ls-ueberweisungen b{color:var(--gold)}
 
 </div>
 
-<script src="rezepte.js?v=3.26.0"></script>
-<script src="item-namen.js?v=3.26.0"></script>
-<script src="js/preise.js?v=3.26.0"></script>
-<script src="js/gemeinsam.js?v=3.26.0"></script>
-<script src="js/regeln.js?v=3.26.0"></script>
-<script src="js/rechenkern.js?v=3.26.0"></script>
-<script src="js/ui.js?v=3.26.0"></script>
-<script src="js/eintopf-daten.js?v=3.26.0"></script>
-<script src="js/eintopf-preise.js?v=3.26.0"></script>
-<script src="js/eintopf-rechenkern.js?v=3.26.0"></script>
-<script src="js/eintopf-ui.js?v=3.26.0"></script>
-<script src="js/tabs.js?v=3.26.0"></script>
-<script src="js/preisvergleich.js?v=3.26.0"></script>
-<script src="js/veredeln.js?v=3.26.0"></script>
-<script src="js/craften.js?v=3.26.0"></script>
-<script src="js/gelegenheiten.js?v=3.26.0"></script>
+<script src="rezepte.js?v=3.27.0"></script>
+<script src="item-namen.js?v=3.27.0"></script>
+<script src="js/preise.js?v=3.27.0"></script>
+<script src="js/gemeinsam.js?v=3.27.0"></script>
+<script src="js/regeln.js?v=3.27.0"></script>
+<script src="js/rechenkern.js?v=3.27.0"></script>
+<script src="js/ui.js?v=3.27.0"></script>
+<script src="js/eintopf-daten.js?v=3.27.0"></script>
+<script src="js/eintopf-preise.js?v=3.27.0"></script>
+<script src="js/eintopf-rechenkern.js?v=3.27.0"></script>
+<script src="js/eintopf-ui.js?v=3.27.0"></script>
+<script src="js/tabs.js?v=3.27.0"></script>
+<script src="js/preisvergleich.js?v=3.27.0"></script>
+<script src="js/veredeln.js?v=3.27.0"></script>
+<script src="js/craften.js?v=3.27.0"></script>
+<script src="js/gelegenheiten.js?v=3.27.0"></script>
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
-<script src="js/karte-daten.js?v=3.26.0"></script>
-<script src="js/karte.js?v=3.26.0"></script>
-<script src="js/lootsplit.js?v=3.26.0"></script>
+<script src="js/karte-daten.js?v=3.27.0"></script>
+<script src="js/karte.js?v=3.27.0"></script>
+<script src="js/lootsplit.js?v=3.27.0"></script>
 <script>
 // Ladeprüfung (08.10.2026, nach "CHANCEN is not defined"): fehlt ein Modul,
 // weil eine Datei nicht geladen wurde (Werbeblocker, alter Zwischenspeicher,
