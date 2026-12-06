@@ -1,6 +1,6 @@
 # Kontext: Albion Kostenrechner
 
-Stand: 2026-12-06 · Version: v3.27.0 · Lootsplit: mehrere Regears je Mitglied
+Stand: 2026-12-06 · Version: v3.27.1 · Lootsplit: mehrere Regears je Mitglied, Zeile oben bündig
 
 > Diese Datei ist die **einzige Quelle für eine frische Session**: aktueller Stand,
 > Fachlogik der App, Dateistruktur, Arbeitsweise, offenes Backlog. Zu Beginn jeder
@@ -150,9 +150,10 @@ Stände mit `regear` als Zahl werden in `bereinigen()` zu `regears: [zahl]`.
 Der Kopiertext nennt weiter nur die Summe. Umsetzer-Subagent, Prüfung durch
 die Hauptsitzung: `tests/test.html` 1023/1023 grün (51 Lootsplit-Tests), im
 Browser nachgerechnet (alter Stand plus Zusatzfeld: Topf 1.300.000,
-Gildenkasse 130.000, Regear 1.050.000, Anteil 40.000). Offen, Geschmack: in
-einer Zeile mit mehreren Regears stehen Name, Lootwert und Geldbeutel
-vertikal mittig, nicht oben neben dem ersten Regear. Touch nicht geprüft.
+Gildenkasse 130.000, Regear 1.050.000, Anteil 40.000). Touch nicht geprüft.
+**v3.27.1 (06.12.2026), Nutzerwunsch:** die Zeile ist oben bündig, Name,
+Lootwert, Geldbeutel, Anspruch, Hält, Saldo und „×“ stehen auf Höhe des
+ersten Regear-Felds (nur CSS; im Browser gemessen, alle Mitten gleich).
 
 **v3.26.0 (23.11.2026), Mühle als Gebührengruppe.** Frage des Nutzers, wo
 Butter gemacht wird. Offizielles Wiki, im In-App-Browser gelesen: die Seite

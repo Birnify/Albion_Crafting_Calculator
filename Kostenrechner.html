@@ -795,6 +795,11 @@ button.ls-mehr:hover:not(:disabled){border-color:var(--gold);color:var(--gold);f
 button.ls-mehr:disabled{opacity:.4;cursor:not-allowed}
 .ls-regear-summe{margin-top:4px;padding-right:34px;text-align:right;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;cursor:help}
 .ls-tabelle :is(thead th,tfoot td):nth-child(4){padding-right:42px}
+/* Zeile oben bündig (v3.27.1): bei mehreren Regears stehen Name, Lootwert,
+   Geldbeutel und die Ergebnisse auf Höhe des ersten Regear-Felds (40px). */
+.ls-tabelle tbody td{vertical-align:top}
+.ls-tabelle tbody td.num{line-height:40px}
+.ls-tabelle tbody td.ls-weg-zelle{padding-top:12px}
 .ls-unten{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-top:16px;align-items:start}
 .ls-rechnung{display:flex;flex-direction:column}
 .ls-rz{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--dim)}
@@ -1740,26 +1745,26 @@ ol.ls-ueberweisungen b{color:var(--gold)}
 
 </div>
 
-<script src="rezepte.js?v=3.27.0"></script>
-<script src="item-namen.js?v=3.27.0"></script>
-<script src="js/preise.js?v=3.27.0"></script>
-<script src="js/gemeinsam.js?v=3.27.0"></script>
-<script src="js/regeln.js?v=3.27.0"></script>
-<script src="js/rechenkern.js?v=3.27.0"></script>
-<script src="js/ui.js?v=3.27.0"></script>
-<script src="js/eintopf-daten.js?v=3.27.0"></script>
-<script src="js/eintopf-preise.js?v=3.27.0"></script>
-<script src="js/eintopf-rechenkern.js?v=3.27.0"></script>
-<script src="js/eintopf-ui.js?v=3.27.0"></script>
-<script src="js/tabs.js?v=3.27.0"></script>
-<script src="js/preisvergleich.js?v=3.27.0"></script>
-<script src="js/veredeln.js?v=3.27.0"></script>
-<script src="js/craften.js?v=3.27.0"></script>
-<script src="js/gelegenheiten.js?v=3.27.0"></script>
+<script src="rezepte.js?v=3.27.1"></script>
+<script src="item-namen.js?v=3.27.1"></script>
+<script src="js/preise.js?v=3.27.1"></script>
+<script src="js/gemeinsam.js?v=3.27.1"></script>
+<script src="js/regeln.js?v=3.27.1"></script>
+<script src="js/rechenkern.js?v=3.27.1"></script>
+<script src="js/ui.js?v=3.27.1"></script>
+<script src="js/eintopf-daten.js?v=3.27.1"></script>
+<script src="js/eintopf-preise.js?v=3.27.1"></script>
+<script src="js/eintopf-rechenkern.js?v=3.27.1"></script>
+<script src="js/eintopf-ui.js?v=3.27.1"></script>
+<script src="js/tabs.js?v=3.27.1"></script>
+<script src="js/preisvergleich.js?v=3.27.1"></script>
+<script src="js/veredeln.js?v=3.27.1"></script>
+<script src="js/craften.js?v=3.27.1"></script>
+<script src="js/gelegenheiten.js?v=3.27.1"></script>
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
-<script src="js/karte-daten.js?v=3.27.0"></script>
-<script src="js/karte.js?v=3.27.0"></script>
-<script src="js/lootsplit.js?v=3.27.0"></script>
+<script src="js/karte-daten.js?v=3.27.1"></script>
+<script src="js/karte.js?v=3.27.1"></script>
+<script src="js/lootsplit.js?v=3.27.1"></script>
 <script>
 // Ladeprüfung (08.10.2026, nach "CHANCEN is not defined"): fehlt ein Modul,
 // weil eine Datei nicht geladen wurde (Werbeblocker, alter Zwischenspeicher,
